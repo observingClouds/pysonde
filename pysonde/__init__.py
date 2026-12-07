@@ -1,3 +1,6 @@
-from pdm.backend.hooks.version import get_version_from_scm
+from importlib.metadata import PackageNotFoundError, version
 
-__version__ = str(get_version_from_scm(".").version)
+try:
+    __version__ = version("pysonde")
+except PackageNotFoundError:  # pragma: no cover - package is not installed
+    __version__ = "unknown"

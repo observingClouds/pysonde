@@ -43,6 +43,13 @@ jobs:
         python -m twine check *
       shell: bash
 
+    - name: Import installed package outside of the repository
+      run: |
+        cd "$RUNNER_TEMP"
+        python -c "import pysonde, pysonde.sounding, pysonde.readers.readers; print(pysonde.__version__)"
+        sounding_converter --help
+      shell: bash
+
     - name: Publish a Python distribution to PyPI
       if: success() && github.event_name == 'release'
       uses: pypa/gh-action-pypi-publish@release/v1
