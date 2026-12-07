@@ -72,14 +72,12 @@ class MW41(Level0):
                 decompressed_files, "Radiosondes.xml", True
             )
             if np.any([not a1, not a2, not a3]):
-                logging.warning(
-                    "No sounding data found in {}. Skipped".format(mwx_file)
-                )
+                logging.warning(f"No sounding data found in {mwx_file}. Skipped")
                 return
 
             # Read Soundings.xml to get base time
             itemlist = rh.read_xml(snd_filename)
-            for i, item in enumerate(itemlist):
+            for _i, item in enumerate(itemlist):
                 begin_time = item.attributes["BeginTime"].value
                 launch_time = item.attributes["LaunchTime"].value
                 station_altitude = item.attributes["Altitude"].value
@@ -130,10 +128,10 @@ class METEOMODEM(Level0):
         super().__init__(cfg)
         try:
             self.filename_fmt = cfg.level0.filename_fmt
-        except AttributeError:
+        except AttributeError as e:
             raise AttributeError(
                 "Filename format not defined in config file; Make sure this a Level0 Meteomodem config file."
-            )
+            ) from e
 
     def check_TU_sensor(self, snd):
         """
@@ -200,7 +198,9 @@ class METEOMODEM(Level0):
             try:
                 date_dt = dt.datetime.strptime(date_str, date_fmt).date()
             except ValueError as e:
-                raise ValueError(f"Error parsing date from filename '{basename}': {e}")
+                raise ValueError(
+                    f"Error parsing date from filename '{basename}': {e}"
+                ) from e
 
             # Adjust for midnight forecast hour shift
             first_time_hour = np.round(

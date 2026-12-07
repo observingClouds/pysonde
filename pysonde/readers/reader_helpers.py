@@ -6,7 +6,6 @@ import shutil
 import tempfile
 import warnings
 import zipfile
-from typing import Optional, Type, Union
 from xml.dom import minidom
 
 import numpy as np
@@ -24,11 +23,11 @@ class SondeTypeNotIdentifiable(Warning):
 
 
 def custom_formatwarning(
-    message: Union[Warning, str],
-    category: Type[Warning],
+    message: Warning | str,
+    category: type[Warning],
     filename: str,
     lineno: int,
-    line: Optional[str] = None,
+    line: str | None = None,
 ) -> str:
     # ignore everything except the message
     return f"{message}\n"
@@ -92,7 +91,7 @@ def open_mwx(mwx_file):
     return decompressed_files
 
 
-class MWX(object):
+class MWX:
     """
     Open Vaisala MWX41 archive file (.mwx)
 
@@ -192,7 +191,7 @@ def get_sounding_profile(file, keys):
                 level_dict[var] = item.attributes[var].value
             sounding_dict[i] = level_dict
     except KeyError:
-        warnings.warn("Key {} not found.".format(var), VariableNotFoundInSounding)
+        warnings.warn(f"Key {var} not found.", VariableNotFoundInSounding, stacklevel=2)
     pd_snd = pd.DataFrame.from_dict(sounding_dict, orient="index")
     types = {c: float for c in pd_snd.columns}
     types["SoundingIdPk"] = str
@@ -212,18 +211,17 @@ def get_sounding_metadata(file, keys):
     sounding_meta_dict = {}
 
     for i, item in enumerate(itemlist):
-        assert (
-            i == 0
-        ), "further entries were found, meaning soundings meta data could be mixed up"
+        assert i == 0, (
+            "further entries were found, meaning soundings meta data could be mixed up"
+        )
         for var in keys:
             try:
                 sounding_meta_dict[var] = item.attributes[var].value
             except KeyError:
                 warnings.warn(
-                    "Attribute {} could not found and is assumed to be RS41-SGP".format(
-                        var
-                    ),
+                    f"Attribute {var} could not found and is assumed to be RS41-SGP",
                     SondeTypeNotIdentifiable,
+                    stacklevel=2,
                 )
                 sounding_meta_dict[var] = "RS41-SGP"
     return sounding_meta_dict

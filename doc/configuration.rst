@@ -86,5 +86,3 @@ The coordinates that describe the variable are given as a list below *coordinate
             - sounding
             - level
         internal_varname : "temperature"
-
-

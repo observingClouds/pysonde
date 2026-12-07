@@ -140,8 +140,7 @@ def plot_ptrh(ds, attrs, outputpath):
     plt.subplots_adjust(top=0.9, right=0.85, left=0.15)
 
     fig.suptitle(
-        "%s, %s %sUTC"
-        % (
+        "{}, {} {}UTC".format(
             attrs["location"],
             attrs["date_YYYYMMDD"],
             attrs["time_of_launch_HHmmss"][:-2],
@@ -151,9 +150,7 @@ def plot_ptrh(ds, attrs, outputpath):
 
     fig.savefig(os.path.join(outputpath, outputname))
 
-    logging.info(
-        "{} profiles saved at {}".format(variable, os.path.join(outputpath, outputname))
-    )
+    logging.info(f"{variable} profiles saved at {os.path.join(outputpath, outputname)}")
 
 
 def plot_wind(ds, attrs, outputpath):
@@ -222,8 +219,7 @@ def plot_wind(ds, attrs, outputpath):
 
     plt.subplots_adjust(top=0.9, right=0.85, left=0.15)
     fig.suptitle(
-        "%s, %s %sUTC"
-        % (
+        "{}, {} {}UTC".format(
             attrs["location"],
             attrs["date_YYYYMMDD"],
             attrs["time_of_launch_HHmmss"][:-2],
@@ -233,9 +229,7 @@ def plot_wind(ds, attrs, outputpath):
 
     fig.savefig(os.path.join(outputpath, outputname))
 
-    logging.info(
-        "Wind profile saved at {}".format(os.path.join(outputpath, outputname))
-    )
+    logging.info(f"Wind profile saved at {os.path.join(outputpath, outputname)}")
 
 
 def plot_map(ds, attrs, outputpath):
@@ -300,8 +294,7 @@ def plot_map(ds, attrs, outputpath):
 
     # and the figure title:
     ax.set_title(
-        "%s, %s %sUTC %s"
-        % (
+        "{}, {} {}UTC {}".format(
             attrs["location"],
             attrs["date_YYYYMMDD"],
             attrs["time_of_launch_HHmmss"][:-2],
@@ -311,7 +304,7 @@ def plot_map(ds, attrs, outputpath):
 
     fig.savefig(os.path.join(outputpath, outputname))
 
-    logging.info("Map saved at {}".format(os.path.join(outputpath, outputname)))
+    logging.info(f"Map saved at {os.path.join(outputpath, outputname)}")
 
 
 def setup_logging(verbose):
@@ -320,7 +313,7 @@ def setup_logging(verbose):
         level=logging.getLevelName(verbose),
         format="%(levelname)s - %(name)s - %(funcName)s - %(message)s",
         handlers=[
-            logging.FileHandler("{}.log".format(os.path.basename(__file__))),
+            logging.FileHandler(f"{os.path.basename(__file__)}.log"),
             logging.StreamHandler(),
         ],
     )
@@ -372,7 +365,7 @@ def main(argv=None):
     else:
         try:
             ncfile = sorted(
-                glob.glob(os.path.join(args.inputpath, "*%s*.nc" % args.date))
+                glob.glob(os.path.join(args.inputpath, f"*{args.date}*.nc"))
             )[0]
         except IndexError:
             logging.error(
@@ -384,7 +377,7 @@ def main(argv=None):
     outputpath = args.outputpath
     os.makedirs(outputpath, exist_ok=True)
 
-    logging.info("plotting sounding file %s" % ncfile)
+    logging.info(f"plotting sounding file {ncfile}")
 
     # read netcdf-variables into dictionnary:
     radiosonde_ds, radiosonde_attrs = read_ncfile(ncfile)

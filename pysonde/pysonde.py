@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 
 """
 Script to convert sounding files from different sources
@@ -25,7 +24,7 @@ def get_args():
         "-i",
         "--inputfile",
         metavar="INPUT_FILE",
-        help="Single sonde file or file format\n" "including wildcards",
+        help="Single sonde file or file format\nincluding wildcards",
         default=None,
         required=False,
         nargs="+",
@@ -55,7 +54,7 @@ def get_args():
         "-c",
         "--config",
         metavar="MAIN_CONFIG.YML",
-        help="Main config file with references\n" "to specific config files",
+        help="Main config file with references\nto specific config files",
         default="../config/main.yaml",
         required=False,
         type=h.unixpath,
@@ -74,7 +73,7 @@ def get_args():
         "-v",
         "--verbose",
         metavar="DEBUG",
-        help="Set the level of verbosity [DEBUG, INFO," " WARNING, ERROR]",
+        help="Set the level of verbosity [DEBUG, INFO, WARNING, ERROR]",
         required=False,
         default="INFO",
     )
@@ -129,7 +128,7 @@ def main(args=None):
     cfg = h.combine_configs(main_cfg.configs)
 
     input_files = h.find_files(args["inputfile"])
-    logging.info("Files to process {}".format([file.name for file in input_files]))
+    logging.info(f"Files to process {[file.name for file in input_files]}")
 
     logging.debug("Load reader. All files need to be of same type!")
     # Load correct reader class
@@ -138,7 +137,7 @@ def main(args=None):
     reader = reader_class(cfg)
 
     for ifile, file in enumerate(tqdm.tqdm(input_files)):
-        logging.debug("Reading file number {}".format(ifile))
+        logging.debug(f"Reading file number {ifile}")
 
         sounding = reader.read(file)
 
@@ -192,15 +191,13 @@ def main(args=None):
             if ifile == 0:
                 platform = ds.platform
             else:
-                assert (
-                    ds.platform == platform
-                ), "The platform seems to change from {} to {}".format(
-                    platform, ds.platform
+                assert ds.platform == platform, (
+                    f"The platform seems to change from {platform} to {ds.platform}"
                 )
 
             # Unique levels test
             if len(ds.alt) != len(np.unique(ds.alt)):
-                logging.error("Altitude levels are not unique of {}".format(file))
+                logging.error(f"Altitude levels are not unique of {file}")
                 break
 
             # Prepare some data that cannot be linearly interpolated
