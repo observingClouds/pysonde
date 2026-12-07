@@ -14,6 +14,7 @@ unreleased
 * Fix state leaking between soundings processed in the same session: share one unit registry across level0 readers, avoid a mutable default for ``Sounding.meta_data``; fix error handling of missing internal variable names and unknown ascent flags; replace deprecated ``Dataset.dims[...]``; write log files to the working directory instead of the package directory (:pr:`49`) `Hauke Schulz`_.
 * Fix ``sounding_visualize``: replace the deprecated basemap with cartopy, use argparse (fixes the unusable ``-p`` option), plot profiles against altitude and temperature in °C as labelled, support level 1 files without a ``location`` attribute and avoid colons in the figure filenames (:pr:`50`) `Hauke Schulz`_.
 * Require Python >= 3.11 (3.9 and 3.10 are end-of-life) and support up to 3.14; remove unused runtime dependencies (``coverage``, ``dask``, ``regex``, ``PyYAML``, ``geopy``), declare directly used ones (``matplotlib``, ``pyproj``), move ``geopy`` to the ``scripts`` extra and development tools to PEP 735 dependency groups; regenerate ``pdm.lock`` (:pr:`51`) `Hauke Schulz`_.
+* Modernize GitHub Actions: test on Python 3.11–3.14 with a single ``pytest`` run incl. coverage, least-privilege permissions, concurrency, pip caching; publish to PyPI via trusted publishing (OIDC) and fix the publish workflow targeting ``main`` instead of ``master``; add dependabot for actions and Python dependencies (:pr:`52`) `Hauke Schulz`_.
 
 0.0.7 (2024-09-24)
 ------------------
