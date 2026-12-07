@@ -52,6 +52,12 @@ def read_ncfile(ncfile):
     # location is not part of every level 1 file; fall back to the platform
     attrs.setdefault("location", attrs.get("platform", ""))
 
+    # time_of_launch_HHmmss is written as HH:MM:SS by recent pysonde versions;
+    # colons are not allowed in filenames on Windows, so use HHMMSS
+    attrs["time_of_launch_HHmmss"] = str(attrs["time_of_launch_HHmmss"]).replace(
+        ":", ""
+    )
+
     return ds, attrs
 
 
