@@ -76,28 +76,26 @@ Preparing Pull Requests
     $ cd pysonde
     $ git remote add upstream git@github.com:observingClouds/pysonde.git
 
-    # now, to fix a bug or add feature create your own branch off "main":
+    # now, to fix a bug or add feature create your own branch off "master":
 
-    $ git checkout -b your-bugfix-feature-branch-name main
+    $ git checkout -b your-bugfix-feature-branch-name master
 
    If you need some help with Git, follow this quick start
    `guide <https://git.wiki.kernel.org/index.php/QuickStart>`_.
 
-#. Make an editable install of ``pysonde`` by running::
+#. Make an editable install of ``pysonde`` including the development tools
+   (defined as ``dev`` dependency group in ``pyproject.toml``). With
+   `PDM <https://pdm-project.org>`_ (uses the lock file ``pdm.lock``)::
 
-    $ pip install -e .
+    $ pdm install
 
-  The PDM package manager should now also have installed the pre-commit hooks
-  that ensures that we all adhere to the same coding standard.
-  ``pre-commit`` automatically beautifies the code, makes it more
-   maintainable and catches syntax errors.
+   which also installs the pre-commit hooks. Alternatively, with pip >= 25.1::
 
-  In case it has not been installed automatically, the next step ensures it.
+    $ python -m pip install --group dev -e .
 
-#. Install `pre-commit <https://pre-commit.com>`_ and its hook on the
-   ``pysonde`` repo::
+#. Install the `pre-commit <https://pre-commit.com>`_ hooks on the
+   ``pysonde`` repo (not needed after ``pdm install``)::
 
-     $ pip install pre-commit
      $ pre-commit install
 
    Afterwards ``pre-commit`` will run whenever you commit and can also be
@@ -110,11 +108,11 @@ Preparing Pull Requests
    needed, or will generally be quite clear about what you need to do to pass
    the commit test.
 
-   ``pre-commit`` also runs::
+   ``pre-commit`` runs among others:
 
-    * `ruff <https://docs.astral.sh/ruff/>`_ code formatter.
-    * `black <https://black.readthedocs.io/en/stable/>`_ code formatting
-  ..
+   * `ruff <https://docs.astral.sh/ruff/>`_ linter (incl. import sorting) and
+     code formatter.
+   * `mypy <https://mypy.readthedocs.io>`_ static type checker.
 
 
 #. Break your edits up into reasonably sized commits::
@@ -129,7 +127,7 @@ Preparing Pull Requests
    However, you can already run tests locally::
 
     $ pytest  # all
-    $ pytest tests/test_mwx_output.py::test_mwx_conversion_to_level1  # specific tests
+    $ pytest test/test_mwx_output.py::test_mwx_conversion_to_level1  # specific tests
 
    Please stick to
    `xarray <http://xarray.pydata.org/en/stable/contributing.html>`_'s testing
@@ -154,7 +152,7 @@ Preparing Pull Requests
     compare: your-branch-name
 
     base-fork: observingClouds/pysonde
-    base: main
+    base: master
 
 Note that you can create the ``Pull Request`` while you're working on this.
 The PR will update as you add more commits. ``pysonde`` developers and
