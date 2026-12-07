@@ -134,3 +134,6 @@ dmypy.json
 *.DS_Store
 /conda_build/
 
+
+# PDM
+.pdm-python
