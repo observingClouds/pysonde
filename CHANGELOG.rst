@@ -10,7 +10,7 @@ unreleased
 * Corrected date information function which extracts info from filename for cor-files. (:pr:`45`) `Marius Winkler`_.
 * Added dynamic placeholder replacement in global attributes. (:pr:`46`) `Marius Winkler`_.
 * Added function to get sonde serial number (:pr:`47`) `Marius Winkler`_.
-* Fix ``import pysonde`` failing outside of a git checkout by reading the version from the package metadata; use relative imports instead of ``sys.path`` manipulation; do not ship the ``test`` folder in the wheel; correct the license metadata to GPL-3.0 (:pr:`48`) `Hauke Schulz`_.
+* Fix ``import pysonde`` failing outside of a git checkout by reading the version from the package metadata (falling back to ``git describe`` when running from a source checkout that is not installed); use relative imports instead of ``sys.path`` manipulation; do not ship the ``test`` folder in the wheel; correct the license metadata to GPL-3.0 (:pr:`48`) `Hauke Schulz`_.
 
 0.0.7 (2024-09-24)
 ------------------
