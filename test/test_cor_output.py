@@ -6,14 +6,10 @@ import glob
 import os
 from io import StringIO
 
-import pint_xarray
-from metpy.units import units
 from omegaconf import OmegaConf
 
 # Convert example level0 file with current script to level1
 from pysonde.pysonde import main
-
-pint_xarray.unit_Registry = units
 
 cor_l1_output_file_fmt = "cor_pytest_l1-output_tmp_{direction}.nc"
 cor_l1_output_files = glob.glob(cor_l1_output_file_fmt.format(direction="*"))

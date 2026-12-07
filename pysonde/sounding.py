@@ -27,13 +27,13 @@ class SondeTypeNotImplemented(Exception):
 class Sounding:
     """Sounding class with processing functions"""
 
-    def __init__(self, profile=None, meta_data={}, config=None, ureg=None):
+    def __init__(self, profile=None, meta_data=None, config=None, ureg=None):
         if profile is None:
             self.profile = None
         else:
             self.profile = profile.copy(deep=True)
         self.level0_reader = None
-        self.meta_data = meta_data
+        self.meta_data = {} if meta_data is None else meta_data
         self.config = config
         self.unitregistry = ureg
 
@@ -392,6 +392,11 @@ class Sounding:
             direction = "ascent"
         elif self.profile.ascent_flag.values[0] == 1:
             direction = "descent"
+        else:
+            raise ValueError(
+                f"Unknown ascent_flag {self.profile.ascent_flag.values[0]}; "
+                "expected 0 (ascent) or 1 (descent)"
+            )
         self.meta_data["sounding_direction"] = direction
 
     def set_launchtime(self):
@@ -422,7 +427,7 @@ class Sounding:
         directory = os.path.dirname(output)
         Path(directory).mkdir(parents=True, exist_ok=True)
 
-        platform_data = [platform_name] * self.dataset.dims["sounding"]
+        platform_data = [platform_name] * self.dataset.sizes["sounding"]
         self.dataset["platform"] = xr.DataArray(platform_data, dims=["sounding"])
         self.dataset["platform"].attrs["long_name"] = "Launching platform"
         self.dataset.encoding["unlimited_dims"] = ["sounding"]
