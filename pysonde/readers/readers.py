@@ -3,7 +3,6 @@
 import datetime as dt
 import logging
 import os
-import sys
 from functools import partial
 
 import numpy as np
@@ -13,11 +12,8 @@ import pint_xarray  # noqa: F401
 import xarray as xr
 from metpy.units import units
 
-sys.path.append(os.path.dirname(__file__))
-import reader_helpers as rh  # noqa: E402
-
-sys.path.append(os.path.dirname(os.path.dirname(__file__)))
-import sounding as snd  # noqa: E402
+from .. import sounding as snd
+from . import reader_helpers as rh
 
 
 class Level0:
