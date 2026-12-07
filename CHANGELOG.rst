@@ -16,6 +16,7 @@ unreleased
 * Require Python >= 3.11 (3.9 and 3.10 are end-of-life) and support up to 3.14; remove unused runtime dependencies (``coverage``, ``dask``, ``regex``, ``PyYAML``, ``geopy``), declare directly used ones (``matplotlib``, ``pyproj``), move ``geopy`` to the ``scripts`` extra and development tools to PEP 735 dependency groups; regenerate ``pdm.lock`` (:pr:`51`) `Hauke Schulz`_.
 * Modernize GitHub Actions: test on Python 3.11–3.14 with a single ``pytest`` run incl. coverage, least-privilege permissions, concurrency, pip caching; publish to PyPI via trusted publishing (OIDC) and fix the publish workflow targeting ``main`` instead of ``master``; add dependabot for actions and Python dependencies (:pr:`52`) `Hauke Schulz`_.
 * Update pre-commit hooks (ruff, mypy), replace isort by ruff's import sorting, enable flake8-bugbear and pyupgrade rules and add basic file checks; apply the resulting fixes (:pr:`53`) `Hauke Schulz`_.
+* Make tests independent of execution order and working directory by converting the example files in session fixtures into temporary directories; add tests for the filename date parsing of cor files, reader selection and helper doctests (:pr:`54`) `Hauke Schulz`_.
 
 0.0.7 (2024-09-24)
 ------------------
