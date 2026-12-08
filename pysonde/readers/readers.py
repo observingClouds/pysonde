@@ -23,10 +23,6 @@ def _create_level0_unitregistry():
     return ureg
 
 
-# A single registry is shared by all level0 readers. pint-pandas caches
-# PintType dtypes by unit string, so creating a new registry per reader
-# instance leads to "Cannot operate with Quantity and Quantity of different
-# registries" when several readers are used within one process.
 LEVEL0_UNITREGISTRY = _create_level0_unitregistry()
 
 

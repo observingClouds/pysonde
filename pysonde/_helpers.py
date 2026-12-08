@@ -205,8 +205,7 @@ def expand_pathglobs(pathparts, basepaths=None):
 
 def setup_logging(verbose):
     assert verbose in ["DEBUG", "INFO", "WARNING", "ERROR"]
-    # Get filename of calling script; the log file is written to the current
-    # working directory as the package directory might not be writable
+    # Get filename of calling script
     frame = inspect.stack()[1]
     module = inspect.getmodule(frame[0])
     filename = Path(module.__file__).name
