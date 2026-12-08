@@ -135,5 +135,5 @@ dmypy.json
 /conda_build/
 
 
-# PDM
-.pdm-python
+# uv
+.venv/
