@@ -78,6 +78,9 @@ includes = ["pysonde"]
 [tool.pdm.scripts]
 post_install = "pre-commit install"
 
+[tool.pytest.ini_options]
+testpaths = ["test"]
+
 [tool.mypy]
 ignore_missing_imports = true
 
