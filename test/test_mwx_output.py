@@ -59,9 +59,9 @@ def test_mwx_file_consistency():
             .max()
             .pint.dequantify()
         )
-        assert (
-            max_diff <= 0.0001
-        ), f"difference between old and new dataset is too large for {var}"
+        assert max_diff <= 0.0001, (
+            f"difference between old and new dataset is too large for {var}"
+        )
 
 
 def test_mwx_sounding_id():
@@ -72,9 +72,11 @@ def test_mwx_sounding_id():
     sounding_id_old_values = ds_old.sounding.values[0].split("__")
     sounding_id_new_values = ds_new.sounding.values[0].split("__")
 
-    for v, (ov, nv) in enumerate(zip(sounding_id_old_values, sounding_id_new_values)):
+    for v, (ov, nv) in enumerate(
+        zip(sounding_id_old_values, sounding_id_new_values, strict=False)
+    ):
         if v == 0 and not (ov == nv):
-            warnings.warn(f"Platforms have changes from {ov} to {nv}")
+            warnings.warn(f"Platforms have changes from {ov} to {nv}", stacklevel=2)
         else:
             assert ov == nv, print(
                 f"Parts of sounding IDs do not match (old: {ds_old.sounding}; new: {ds_new.sounding})"

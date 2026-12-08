@@ -439,5 +439,5 @@ def export(output_fmt, ds_interp, cfg):
     directory = os.path.dirname(outfile)
     Path(directory).mkdir(parents=True, exist_ok=True)
 
-    logging.info("Write output to {}".format(outfile))
+    logging.info(f"Write output to {outfile}")
     h.write_dataset(ds_interp, outfile)

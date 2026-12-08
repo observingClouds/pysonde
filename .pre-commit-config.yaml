@@ -1,23 +1,22 @@
 # See https://pre-commit.com/ for usage and config
 repos:
-- repo: https://github.com/PyCQA/isort
-  rev: 5.13.2
+- repo: https://github.com/pre-commit/pre-commit-hooks
+  rev: v6.0.0
   hooks:
-  - id: isort
-    name: isort
-    entry: isort
-    types: [python]
+  - id: check-added-large-files
+  - id: check-json
+  - id: check-toml
+  - id: check-yaml
+  - id: end-of-file-fixer
+  - id: trailing-whitespace
 - repo: https://github.com/astral-sh/ruff-pre-commit
-  rev: v0.6.4
+  rev: v0.17.6
   hooks:
-  - id: ruff
+  - id: ruff-check
     args: [ --fix ]
   - id: ruff-format
 - repo: https://github.com/pre-commit/mirrors-mypy
-  rev: v1.11.2
+  rev: v2.4.1
   hooks:
   - id: mypy
-    name: mypy
-    entry: mypy
-    types: [python]
     require_serial: true
