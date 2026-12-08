@@ -5,7 +5,6 @@ Thermodynamic functions
 import metpy
 import metpy.calc as mpcalc
 import numpy as np
-import pint
 import pint_pandas as pp
 import xarray as xr
 from moist_thermodynamics import saturation_vapor_pressures as mtsvp
@@ -82,7 +81,7 @@ def calc_saturation_pressure(temperature, method="hardy1998"):
     ):
         temperature_K = temperature.pint.to("K").metpy.magnitude
     else:
-        temperature_K = temperature  # Assume already in Kelvin
+        temperature_K = np.asarray(temperature)  # Assume already in Kelvin
 
     if method == "hardy1998":
         g = np.array(
@@ -139,30 +138,23 @@ def calc_wv_mixing_ratio(total_pressure, vapor_pressure):
     DataArray or Quantity
         Mixing ratio in kg/kg.
     """
-    ureg = pint.get_application_registry()
-    epsilon = metpy.constants.molecular_weight_ratio
+    epsilon = metpy.constants.molecular_weight_ratio.m_as("")
 
-    # Ensure both are pint.Quantity or pint-xarray with units of Pa
-    if hasattr(vapor_pressure, "pint"):
-        vapor_pressure = vapor_pressure.pint.to("Pa")
-    else:
-        vapor_pressure = vapor_pressure * ureg.Pa
+    def _to_pa(x):
+        if isinstance(x, pp.pint_array.PintArray):
+            return x.quantity.to("Pa")
+        if isinstance(x, xr.DataArray):
+            return x.pint.to("Pa")
+        if hasattr(x, "to"):  # pint.Quantity
+            return x.to("Pa")
+        raise TypeError("Pressures passed to calc_wv_mixing_ratio need units")
 
-    if hasattr(total_pressure, "pint"):
-        total_pressure = total_pressure.pint.to("Pa")
-    else:
-        total_pressure = total_pressure * ureg.Pa
-
-    # Compute mixing ratio
+    vapor_pressure = _to_pa(vapor_pressure)
+    total_pressure = _to_pa(total_pressure)
     wv_mix_ratio = epsilon * vapor_pressure / (total_pressure - vapor_pressure)
-
-    # Ensure units are correct
-    try:
-        wv_mix_ratio = wv_mix_ratio.pint.to("kg/kg")
-    except AttributeError:
-        pass  # Return as-is if units are missing
-
-    return wv_mix_ratio
+    if isinstance(wv_mix_ratio, xr.DataArray):
+        return wv_mix_ratio.pint.to("kg/kg")
+    return wv_mix_ratio.to("kg/kg")
 
 
 def calc_theta_from_T(T, p):

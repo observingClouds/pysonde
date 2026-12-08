@@ -46,8 +46,8 @@ def prepare_data_for_interpolation(ds, uni, variables, reader=pysondeL1):
     e_s = td.calc_saturation_pressure(
         ds["ta"]  # , method="wagner_pruss" or "hardy1998"
     )
-    e = ds["rh"] * e_s
-    w = td.calc_wv_mixing_ratio(ds["p"], e)
+    w_s = td.calc_wv_mixing_ratio(ds["p"], e_s)
+    w = ds["rh"] * w_s
     q = w / (1 + w)
 
     w["level"] = ds.alt.data
@@ -253,7 +253,7 @@ def adjust_ds_after_interpolation(ds_interp, ds, ds_input, variables, cfg):
     )
 
     e_s = td.calc_saturation_pressure(ds_interp.isel(sounding=0)["temperature"])
-    w_s = td.calc_wv_mixing_ratio(ds_interp.isel(sounding=0), e_s)
+    w_s = td.calc_wv_mixing_ratio(ds_interp.isel(sounding=0)["pressure"], e_s)
 
     relative_humidity = w / w_s * 100
 
