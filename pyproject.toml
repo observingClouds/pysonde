@@ -76,9 +76,6 @@ distribution = true
 [tool.pdm.build]
 includes = ["pysonde"]
 
-[tool.pdm.scripts]
-post_install = "pre-commit install"
-
 [tool.pytest.ini_options]
 testpaths = ["test"]
 

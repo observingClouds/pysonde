@@ -85,18 +85,22 @@ Preparing Pull Requests
 
 #. Make an editable install of ``pysonde`` including the development tools
    (defined as ``dev`` dependency group in ``pyproject.toml``). With
-   `PDM <https://pdm-project.org>`_ (uses the lock file ``pdm.lock``)::
+   `uv <https://docs.astral.sh/uv/>`_, which installs the locked versions from
+   ``uv.lock`` into ``.venv``::
 
-    $ pdm install
+    $ uv sync
 
-   which also installs the pre-commit hooks. Alternatively, with pip >= 25.1::
+   Alternatively, with pip >= 25.1::
 
     $ python -m pip install --group dev -e .
 
-#. Install the `pre-commit <https://pre-commit.com>`_ hooks on the
-   ``pysonde`` repo (not needed after ``pdm install``)::
+   If you change the dependencies in ``pyproject.toml``, run ``uv lock`` and
+   commit the updated ``uv.lock`` (CI fails if it is out of date).
 
-     $ pre-commit install
+#. Install the `pre-commit <https://pre-commit.com>`_ hooks on the
+   ``pysonde`` repo::
+
+     $ uv run pre-commit install
 
    Afterwards ``pre-commit`` will run whenever you commit and can also be
    run independently by ``pre-commit run --all``.
@@ -126,8 +130,8 @@ Preparing Pull Requests
    integration of all tests with `pytest <https://docs.pytest.org/en/7.1.x/getting-started.html#get-started>`__ on all new commits.
    However, you can already run tests locally::
 
-    $ pytest  # all
-    $ pytest test/test_mwx_output.py::test_mwx_conversion_to_level1  # specific tests
+    $ uv run pytest  # all
+    $ uv run pytest test/test_mwx_output.py::test_mwx_conversion_to_level1  # specific tests
 
    Please stick to
    `xarray <http://xarray.pydata.org/en/stable/contributing.html>`_'s testing
