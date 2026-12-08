@@ -208,7 +208,7 @@ def setup_logging(verbose):
     # Get filename of calling script
     frame = inspect.stack()[1]
     module = inspect.getmodule(frame[0])
-    filename = module.__file__
+    filename = Path(module.__file__).name
 
     logging.basicConfig(
         level=logging.getLevelName(verbose),

@@ -12,11 +12,6 @@ import xarray as xr
 # Convert example level0 file with current script to level1
 from pysonde.pysonde import main
 
-# from metpy.units import units
-
-
-# pint_xarray.unit_Registry = units
-
 mwx_l1_output_file_fmt = "mwx_pytest_l1-output_tmp_{direction}.nc"
 mwx_l1_output_files = glob.glob(mwx_l1_output_file_fmt.format(direction="*"))
 mwx_l2_output_file_fmt = "mwx_pytest_l2-output_tmp_{direction}.nc"

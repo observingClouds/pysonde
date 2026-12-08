@@ -16,6 +16,16 @@ from .. import sounding as snd
 from . import reader_helpers as rh
 
 
+def _create_level0_unitregistry():
+    ureg = pint.UnitRegistry()
+    ureg.define("fraction = [] = frac")
+    ureg.define("percent = 1e-2 frac = pct")
+    return ureg
+
+
+LEVEL0_UNITREGISTRY = _create_level0_unitregistry()
+
+
 class Level0:
     def __init__(self, cfg):
         """Configure reader"""
@@ -28,10 +38,7 @@ class Level0:
         self.unitregistry = self._create_unitregistry()
 
     def _create_unitregistry(self):
-        ureg = pint.UnitRegistry()
-        ureg.define("fraction = [] = frac")
-        ureg.define("percent = 1e-2 frac = pct")
-        return ureg
+        return LEVEL0_UNITREGISTRY
 
     def read(self, mwx_file):
         raise NotImplementedError("This method needs to be implemented in the subclass")
@@ -285,31 +292,22 @@ class pysondeL1:
         mapping_dict = {}
         for var_ext, var_dict in variables.items():
             try:
-                var_int = var_dict["internal_varname"]
+                mapping_dict[var_ext] = var_dict["internal_varname"]
             except KeyError:
-                logging.error("Internal varname is not defined for var {var_ext}.")
-            mapping_dict[var_ext] = var_int
+                logging.error(f"Internal varname is not defined for var {var_ext}.")
         return mapping_dict
 
     def read(self, L1_file):
         """Read level 1 file"""
-        ureg = units  # pint.UnitRegistry()
+        ureg = units  # metpy's registry, also used by metpy.calc in level2
         ureg.force_ndarray_like = True
-        # ureg.define("fraction = [] = frac")
-        # ureg.define("percent = 1e-2 frac = pct")
-        # ureg.define("1 = pct")
-        # ureg.define("degrees_east = degree")
-        # ureg.define("degrees_north = degree")
-        pint_xarray.unit_Registry = ureg
 
         ds = xr.open_dataset(L1_file)
 
         if ds.rh.attrs["units"] == "1":
             ds.rh.attrs["units"] = "dimensionless"
 
-        ds = ds.pint.quantify(
-            unit_registry=ureg
-        )  # Apply units to dataset (requires currently pip install git+https://github.com/xarray-contrib/pint-xarray@7518c844a034361c1f8921d74bc5f9a96fec1910 --ignore-requires-python
+        ds = ds.pint.quantify(unit_registry=ureg)
 
         rh.rename_variables(ds, self.variable_name_mapping_input)
 
