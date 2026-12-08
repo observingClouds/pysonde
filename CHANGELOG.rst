@@ -18,7 +18,7 @@ unreleased
 * Update pre-commit hooks (ruff, mypy), replace isort by ruff's import sorting, enable flake8-bugbear and pyupgrade rules and add basic file checks; apply the resulting fixes (:pr:`53`) `Hauke Schulz`_.
 * Make tests independent of execution order and working directory by converting the example files in session fixtures into temporary directories; add tests for the filename date parsing of cor files, reader selection and helper doctests (:pr:`54`) `Hauke Schulz`_.
 * Update installation and contribution instructions (pip/PDM instead of pipenv, ``master`` branch, Python requirement, example files are not part of the PyPI package) (:pr:`55`) `Hauke Schulz`_.
-* Switch the development workflow from PDM to uv: replace ``pdm.lock`` by ``uv.lock``, install the locked dependencies in CI with ``uv sync --locked``, build the distributions with ``uv build`` and let dependabot update ``uv.lock`` `Hauke Schulz`_.
+* Switch the development workflow from PDM to uv: replace ``pdm.lock`` by ``uv.lock``, install the locked dependencies in CI with ``uv sync --locked``, build the distributions with ``uv build`` and let dependabot update ``uv.lock`` (:pr:`58`) `Hauke Schulz`_.
 
 0.0.7 (2024-09-24)
 ------------------
