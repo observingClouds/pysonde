@@ -122,6 +122,7 @@ def calc_wv_mixing_ratio(sounding, vapor_pressure):
     """
     Calculate water vapor mixing ratio
     """
+    epsilon = metpy.constants.molecular_weight_ratio.m_as("")
     if isinstance(vapor_pressure, pp.pint_array.PintArray):
         ureg = vapor_pressure.units._REGISTRY
         vapor_pressure_Pa = vapor_pressure.quantity.to("Pa").magnitude
@@ -132,7 +133,7 @@ def calc_wv_mixing_ratio(sounding, vapor_pressure):
     else:
         total_pressure = sounding.pressure.values
     wv_mix_ratio = 1000.0 * (
-        (0.622 * vapor_pressure_Pa) / (100.0 * total_pressure - vapor_pressure_Pa)
+        (epsilon * vapor_pressure_Pa) / (100.0 * total_pressure - vapor_pressure_Pa)
     )
     if isinstance(vapor_pressure, pp.pint_array.PintArray):
         return wv_mix_ratio * ureg("g") / ureg("kg")
