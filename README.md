@@ -3,23 +3,30 @@
 pySonde converts Vaisala's radiosonde files (mwx) and Meteomodem soundings (cor) to netCDF4 and interpolates them if needed to a common height grid for easier processing.
 
 ## Setup
-```
+pySonde requires Python 3.11 or newer.
+```sh
 pip install pysonde
 ```
 
-For development
+For development, clone the repository and install it in editable mode together with the development tools (see also [CONTRIBUTING.rst](CONTRIBUTING.rst))
 ```sh
-# Install dependencies
-pipenv install --dev
+git clone https://github.com/observingClouds/pysonde.git
+cd pysonde
+# with PDM (uses pdm.lock and installs the pre-commit hooks)
+pdm install
+# or with pip >= 25.1
+python -m pip install --group dev -e .
+pre-commit install
+```
 
-# Setup pre-commit and pre-push hooks
-pipenv run pre-commit install -t pre-commit
-pipenv run pre-commit install -t pre-push
+Run the tests with
+```sh
+pytest
 ```
 
 ## Usage
 
-A few example files are automatically installed and can be used to test if the installation was successful
+Example files and configurations are part of the repository (`examples` and `config` folders; they are not included in the package installed from PyPI) and can be used to test if the installation was successful. From the root of the repository run
 
 Unix:
 ```sh
@@ -29,6 +36,11 @@ sounding_converter -i examples/level0/BCO_20200126_224454.mwx -o "test_{directio
 Windows:
 ```sh
 sounding_converter.exe -i examples/level0/BCO_20200126_224454.mwx -o "test_{direction}.nc" -c config/main.yaml
+```
+
+Quicklooks of a level 1 file can be created with
+```sh
+sounding_visualize -i test_ascent.nc -o quicklooks/
 ```
 
 The configuration of attributes, variable names and units of the input and output is done via yaml files in the `config` folder.

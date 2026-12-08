@@ -3,7 +3,6 @@ source = pysonde
 omit =
   pysonde/__main__.py
   pysonde/__init__.py
-  pysonde/_version.py
 
 [report]
 exclude_lines =
