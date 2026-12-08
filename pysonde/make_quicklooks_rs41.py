@@ -1,22 +1,23 @@
 """
-Script to produce quicklooks of radiosonde type RS41, read from netcdf-files
-converted using L1-rs41.py
+Script to produce quicklooks of radiosonde type RS41, read from level 1
+netCDF files created with pysonde (sounding_converter)
 
 Original version by: Sabrina Schnitt
 """
 
-import getopt
+import argparse
 import glob
 import logging
 import math
 import os
 import sys
 
+import cartopy.crs as ccrs
+import cartopy.feature as cfeature
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 from matplotlib.ticker import AutoMinorLocator
-from mpl_toolkits.basemap import Basemap
 
 
 def read_ncfile(ncfile):
@@ -47,6 +48,15 @@ def read_ncfile(ncfile):
             " could not be identified!"
         )
         attrs["direction"] = "Unknow"
+
+    # location is not part of every level 1 file; fall back to the platform
+    attrs.setdefault("location", attrs.get("platform", ""))
+
+    # time_of_launch_HHmmss is written as HH:MM:SS by recent pysonde versions;
+    # colons are not allowed in filenames on Windows, so use HHMMSS
+    attrs["time_of_launch_HHmmss"] = str(attrs["time_of_launch_HHmmss"]).replace(
+        ":", ""
+    )
 
     return ds, attrs
 
@@ -80,9 +90,9 @@ def plot_ptrh(ds, attrs, outputpath):
     fig, ax = plt.subplots(1, 3, sharey=True, figsize=(8, 6))
 
     # plot temperature, pressure, humidity in three panels:
-    ax[0].plot(ds.ta, ds.level, ".-k", markersize=1)
-    ax[1].plot(ds.p.metpy.convert_units("hPa"), ds.level, ".-k", markersize=1)
-    ax[2].plot(ds.rh.metpy.convert_units("percent"), ds.level, ".-k", markersize=1)
+    ax[0].plot(ds.ta.metpy.convert_units("degC"), ds.alt, ".-k", markersize=1)
+    ax[1].plot(ds.p.metpy.convert_units("hPa"), ds.alt, ".-k", markersize=1)
+    ax[2].plot(ds.rh.metpy.convert_units("percent"), ds.alt, ".-k", markersize=1)
 
     # do some cosmetics regarding the layout, axislabels, etc.:
     for i in range(3):
@@ -123,7 +133,7 @@ def plot_ptrh(ds, attrs, outputpath):
     ax[0].set_ylabel("Altitude [m]", fontsize=14)
     ax[2].set_ylabel("Altitude [m]", fontsize=14)
 
-    ax[0].set_xlabel("Temperature [$^\circ$C]", fontsize=14)
+    ax[0].set_xlabel(r"Temperature [$^\circ$C]", fontsize=14)
     ax[1].set_xlabel("Pressure [hPa]", fontsize=14)
     ax[2].set_xlabel("Rel Humidity [%]", fontsize=14)
 
@@ -139,9 +149,11 @@ def plot_ptrh(ds, attrs, outputpath):
         fontsize=18,
     )
 
-    fig.savefig(outputpath + outputname)
+    fig.savefig(os.path.join(outputpath, outputname))
 
-    logging.info("{} profiles saved at {}".format(variable, outputpath + outputname))
+    logging.info(
+        "{} profiles saved at {}".format(variable, os.path.join(outputpath, outputname))
+    )
 
 
 def plot_wind(ds, attrs, outputpath):
@@ -172,8 +184,8 @@ def plot_wind(ds, attrs, outputpath):
     fig, ax = plt.subplots(1, 2, sharey=True, figsize=(8, 6))
 
     # plot the data into subpanels:
-    ax[0].plot(ds.wspd, ds.level, ".-k", markersize=1)
-    ax[1].plot(ds.wdir, ds.level, ".-k", markersize=1)
+    ax[0].plot(ds.wspd, ds.alt, ".-k", markersize=1)
+    ax[1].plot(ds.wdir, ds.alt, ".-k", markersize=1)
 
     # general cosmetics:
     for i in range(2):
@@ -206,7 +218,7 @@ def plot_wind(ds, attrs, outputpath):
     ax[1].set_xlim(0, 360)
 
     ax[0].set_xlabel("Wind Speed [m s$^{-1}$]", fontsize=14)
-    ax[1].set_xlabel("Wind Direction [$^\circ$]", fontsize=14)
+    ax[1].set_xlabel(r"Wind Direction [$^\circ$]", fontsize=14)
 
     plt.subplots_adjust(top=0.9, right=0.85, left=0.15)
     fig.suptitle(
@@ -219,9 +231,11 @@ def plot_wind(ds, attrs, outputpath):
         fontsize=18,
     )
 
-    fig.savefig(outputpath + outputname)
+    fig.savefig(os.path.join(outputpath, outputname))
 
-    logging.info("Wind profile saved at {}".format(outputpath + outputname))
+    logging.info(
+        "Wind profile saved at {}".format(os.path.join(outputpath, outputname))
+    )
 
 
 def plot_map(ds, attrs, outputpath):
@@ -233,7 +247,6 @@ def plot_map(ds, attrs, outputpath):
             (filled by read_ncfile())
         - outputpath: path where png will be stored in.
     OUTPUT: .png file stored in outputpath.
-    REQUIRES: basemap-data-hires package to be installed.
     """
     logging.info("now plotting map of sounding.........")
     # define outputname of .png-file:
@@ -245,68 +258,45 @@ def plot_map(ds, attrs, outputpath):
         tempres=attrs["resolution"].replace(" ", ""),
     )
 
-    # fig = plt.figure(figsize=(8, 6))
-    fig, ax = plt.subplots(1, figsize=(8, 6))
+    fig = plt.figure(figsize=(8, 6))
+    ax = fig.add_subplot(1, 1, 1, projection=ccrs.PlateCarree())
     # determine the boundaries of the map from sounding lon and lat:
-    maxlon = math.ceil(np.max(ds.lon) / 0.5) * 0.5
-    minlon = math.floor(np.min(ds.lon) / 0.5) * 0.5
+    lon = np.asarray(ds.lon.metpy.dequantify())
+    lat = np.asarray(ds.lat.metpy.dequantify())
+    maxlon = math.ceil(np.nanmax(lon) / 0.5) * 0.5
+    minlon = math.floor(np.nanmin(lon) / 0.5) * 0.5
 
-    maxlat = math.ceil(np.max(ds.lat) / 0.5) * 0.5
-    minlat = math.floor(np.min(ds.lat) / 0.5) * 0.5
+    maxlat = math.ceil(np.nanmax(lat) / 0.5) * 0.5
+    minlat = math.floor(np.nanmin(lat) / 0.5) * 0.5
+    ax.set_extent([minlon, maxlon, minlat, maxlat], crs=ccrs.PlateCarree())
 
-    # set up basemap projection
-    try:
-        m = Basemap(
-            projection="cyl",
-            resolution="h",
-            llcrnrlat=minlat,
-            urcrnrlat=maxlat,
-            llcrnrlon=minlon,
-            urcrnrlon=maxlon,
-            area_thresh=1,
-            ax=ax,
-        )
-    except OSError:
-        logging.warning(
-            "High resolution map data has not been installed and"
-            " the low resolution resolution will be used. For the"
-            " hight resolution install with e.g. conda install -c"
-            " conda-forge basemap-data-hires"
-        )
-        m = Basemap(
-            projection="cyl",
-            resolution="l",
-            llcrnrlat=minlat,
-            urcrnrlat=maxlat,
-            llcrnrlon=minlon,
-            urcrnrlon=maxlon,
-            area_thresh=1,
-            ax=ax,
-        )
-    # plot a topography on top:
-    m.etopo(alpha=0.4)
-
-    # coastlines, countries, boundary, background-color, gridlines
-    m.drawcoastlines()
-    m.drawcountries()
-    m.drawmapboundary()
-    m.shadedrelief()
-    m.fillcontinents(color="#00a500")
-    m.drawparallels(np.arange(10, 70, 0.25), labels=[1, 1, 0, 0])
-    m.drawmeridians(np.arange(-100, 0, 0.25), labels=[0, 0, 0, 1])
+    # coastlines, countries, land, gridlines
+    ax.add_feature(cfeature.LAND, facecolor="#00a500", alpha=0.4)
+    ax.add_feature(cfeature.OCEAN)
+    ax.add_feature(cfeature.COASTLINE.with_scale("10m"))
+    ax.add_feature(cfeature.BORDERS.with_scale("10m"))
+    gl = ax.gridlines(draw_labels=True, xlocs=np.arange(-180, 180, 0.25))
+    gl.ylocator = plt.FixedLocator(np.arange(-90, 90, 0.25))
+    gl.top_labels = False
 
     # plot balloon path:
-    x, y = m(ds.lon, ds.lat)
-    sca = m.scatter(
-        x, y, marker=".", c=ds.level, cmap="Reds", vmin=0.0, vmax=30000.0, zorder=10
+    sca = ax.scatter(
+        lon,
+        lat,
+        marker=".",
+        c=np.asarray(ds.alt.metpy.dequantify()),
+        cmap="Reds",
+        vmin=0.0,
+        vmax=30000.0,
+        zorder=10,
+        transform=ccrs.PlateCarree(),
     )
     fig.subplots_adjust(right=0.75, left=0.1)
-    cax = plt.axes([0.85, 0.27, 0.025, 0.45])
-    plt.colorbar(sca, cax=cax, label="Altitude [m]")
-    # m.plot(x, y, '-k')
+    cax = fig.add_axes([0.85, 0.27, 0.025, 0.45])
+    fig.colorbar(sca, cax=cax, label="Altitude [m]")
 
     # plot launch position as red square:
-    m.plot(float(ds.lon[0]), float(ds.lat[0]), "sb", markersize=5, zorder=15)
+    ax.plot(lon[0], lat[0], "sb", markersize=5, zorder=15, transform=ccrs.PlateCarree())
 
     # and the figure title:
     ax.set_title(
@@ -319,9 +309,9 @@ def plot_map(ds, attrs, outputpath):
         )
     )
 
-    fig.savefig(outputpath + outputname)
+    fig.savefig(os.path.join(outputpath, outputname))
 
-    logging.info("Map saved at {}".format(outputpath + outputname))
+    logging.info("Map saved at {}".format(os.path.join(outputpath, outputname)))
 
 
 def setup_logging(verbose):
@@ -330,79 +320,69 @@ def setup_logging(verbose):
         level=logging.getLevelName(verbose),
         format="%(levelname)s - %(name)s - %(funcName)s - %(message)s",
         handlers=[
-            logging.FileHandler("{}.log".format(__file__)),
+            logging.FileHandler("{}.log".format(os.path.basename(__file__))),
             logging.StreamHandler(),
         ],
     )
 
 
-def main():
-    outputpath = "./"  # default setting
-    inputpath = "./"  # default setting
-    ncfile = None
+def get_args(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Create quicklooks of a pysonde level 1 sounding file"
+    )
+    parser.add_argument(
+        "-i", "--inputncfile", help="level 1 netCDF file to plot", default=None
+    )
+    parser.add_argument(
+        "-p",
+        "--inputpath",
+        default="./",
+        help="directory to search for the sounding given by --date",
+    )
+    parser.add_argument(
+        "-d",
+        "--date",
+        default=None,
+        help="date (part of the filename, e.g. yyyymmddThh) of the sounding to plot",
+    )
+    parser.add_argument(
+        "-o",
+        "--outputpath",
+        default="./",
+        help="directory to store the figures in (created if it does not exist)",
+    )
+    args = parser.parse_args(argv)
+    if args.inputncfile is None and args.date is None:
+        parser.error(
+            "Input file must be defined with either"
+            " --inputncfile or --inputpath and --date"
+        )
+    return args
 
+
+def main(argv=None):
     setup_logging("INFO")
+    args = get_args(argv)
 
-    try:
-        opts, args = getopt.getopt(
-            sys.argv[1:],
-            "d:n:o:i:h",
-            ["date=", "inputncfile=", "outputpath=", "inputpath=", "help"],
-        )
-    except getopt.GetoptError:
-        print(
-            "usage: python make_quicklooks_rs41.py -p <inputpath> -d <yymmddhh>"
-            " -i <inputncfile> -o <outputpath> "
-        )
-        sys.exit(2)
-
-    for opt, arg in opts:
-        if opt in ("-h", "--help"):  # help option
-            print(
-                "usage: python make_quicklooks_rs41.py -p <inputpath> -d <yymmddhh> -i <inputncfile> -o <outputpath>"
-            )
-            print(
-                "specify either complete input netcdf filename (-n) or date (-d) of sounding from which file be searched in -p inputpath. "
-            )
-            print(
-                "default inputpath: current directory. specify with -p option if different. if used together with -d, make sure -p is given first in call."
-            )
-            print(
-                "default outputpath: current directory. if -o is specified, outputpath is created if not yet existant."
-            )
-            sys.exit()
-
-        elif opt in ("-p", "--inputpath"):
-            inputpath = arg
-        elif opt in ("-d", "--date"):
-            try:
-                ncfile = glob.glob(inputpath + "*%s*.nc" % arg)[0]
-            except IndexError:
-                logging.error(
-                    "couldnt find your specified input: check date"
-                    " or/and inputpath selection."
-                )
-                sys.exit()
-        elif opt in ("-i", "--inputncfile"):
-            ncfile = arg
-            if not os.path.isfile(ncfile):
-                logging.error("couldnt find your specified inputfile.")
-                sys.exit()
-
-        elif opt in ("-o", "--outputpath"):
-            outputpath = arg
-            # check if there's a backslash after the outputpath-argument:
-            if outputpath[-1] != "/":
-                outputpath = outputpath + "/"
-            if not os.path.isdir(outputpath):
-                os.mkdir(outputpath)
-
-        if ncfile is None:
+    if args.inputncfile is not None:
+        ncfile = args.inputncfile
+        if not os.path.isfile(ncfile):
+            logging.error("couldnt find your specified inputfile.")
+            sys.exit(1)
+    else:
+        try:
+            ncfile = sorted(
+                glob.glob(os.path.join(args.inputpath, "*%s*.nc" % args.date))
+            )[0]
+        except IndexError:
             logging.error(
-                "Input file must be defined with either"
-                " --inputncfile or --inputpath and --date"
+                "couldnt find your specified input: check date"
+                " or/and inputpath selection."
             )
-            sys.exit()
+            sys.exit(1)
+
+    outputpath = args.outputpath
+    os.makedirs(outputpath, exist_ok=True)
 
     logging.info("plotting sounding file %s" % ncfile)
 
@@ -415,10 +395,7 @@ def main():
     # now also plot wind speed and direction:
     plot_wind(radiosonde_ds, radiosonde_attrs, outputpath)
 
-    # also plot the sounding onto a map: REQUIRES BASEMAP-DATA-HIRES package
-    # to be installed (e.g. through
-    # conda install -c conda-forge basemap-data-hires)
-
+    # also plot the sounding onto a map:
     plot_map(radiosonde_ds, radiosonde_attrs, outputpath)
 
 
