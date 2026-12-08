@@ -12,8 +12,9 @@ For development, clone the repository and install it in editable mode together w
 ```sh
 git clone https://github.com/observingClouds/pysonde.git
 cd pysonde
-# with PDM (uses pdm.lock and installs the pre-commit hooks)
-pdm install
+# with uv (installs the locked versions from uv.lock into .venv)
+uv sync
+uv run pre-commit install
 # or with pip >= 25.1
 python -m pip install --group dev -e .
 pre-commit install
@@ -21,8 +22,11 @@ pre-commit install
 
 Run the tests with
 ```sh
-pytest
+uv run pytest
 ```
+
+The lock file `uv.lock` is updated by dependabot; after changing the
+dependencies in `pyproject.toml` run `uv lock` and commit the updated `uv.lock`.
 
 ## Usage
 

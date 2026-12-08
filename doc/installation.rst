@@ -18,16 +18,18 @@ Development installation
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
 Clone the repository and install it in editable mode together with the
-development tools, either with `PDM <https://pdm-project.org>`_, which uses
-the lock file ``pdm.lock`` and also installs the pre-commit hooks::
+development tools, either with `uv <https://docs.astral.sh/uv/>`_, which
+installs the locked versions from ``uv.lock`` into ``.venv``::
 
     git clone https://github.com/observingClouds/pysonde.git
     cd pysonde
-    pdm install
+    uv sync
+    uv run pre-commit install
 
 or with pip (>= 25.1)::
 
     python -m pip install --group dev -e .
     pre-commit install
 
-The test suite is run with ``pytest`` from the root of the repository.
+The test suite is run with ``pytest`` (``uv run pytest``) from the root of the
+repository.
