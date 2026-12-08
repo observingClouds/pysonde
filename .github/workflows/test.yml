@@ -1,62 +1,83 @@
 name: Test
 
-on: 
+on:
   pull_request: {}
   push:
-    branches: master
-    tags: "*"
+    branches: [master]
+    tags: ["*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   linting:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
-          python-version: 3.11
-
-      - name: Install dependencies with pip
-        run: |
-          python -m pip install -e .[dev]
+          python-version: "3.14"
 
       - uses: pre-commit/action@v3.0.1
+
   test_converter:
+    name: test (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # needed for the scm based version
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
-          python-version: 3.11
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
 
       - name: Install dependencies with pip
         run: |
-          python -m pip install -e .[dev]
+          python -m pip install --upgrade pip
+          python -m pip install --group test -e .
 
-      - name: Run conversion tests
+      - name: Run tests
         run: |
-          pytest test/test_pysonde.py
-          pytest test/test_mwx_output.py
-          pytest test/test_cor_output.py
+          python -m pytest --cov=pysonde --cov-report=term-missing
+
   test_plotting:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
-          python-version: 3.11
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
       - name: Install dependencies with pip
         run: |
-          python -m pip install -e .[dev]
+          python -m pip install --upgrade pip
+          python -m pip install -e .[scripts]
+
       - name: Create plots
         run: |
           python scripts/plot_radiosonde_data.py -i examples/level1/EUREC4A_BCO_Vaisala-RS_L1-ascent_20200126T2244_v3.0.0.nc -o artifacts
+          sounding_visualize -i examples/level1/EUREC4A_BCO_Vaisala-RS_L1-ascent_20200126T2244_v3.0.0.nc -o artifacts/quicklooks
+
       - name: Upload plots
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: figures
           path: |

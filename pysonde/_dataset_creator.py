@@ -37,8 +37,9 @@ the one above, e.g.
 
 import logging
 
-import _helpers as h
 import xarray as xr
+
+from . import _helpers as h
 
 
 def create_dataset(cfg):

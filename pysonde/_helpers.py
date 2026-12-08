@@ -208,13 +208,13 @@ def setup_logging(verbose):
     # Get filename of calling script
     frame = inspect.stack()[1]
     module = inspect.getmodule(frame[0])
-    filename = module.__file__
+    filename = Path(module.__file__).name
 
     logging.basicConfig(
         level=logging.getLevelName(verbose),
         format="%(levelname)s - %(name)s - %(funcName)s - %(message)s",
         handlers=[
-            logging.FileHandler("{}.log".format(filename)),
+            logging.FileHandler(f"{filename}.log"),
             logging.StreamHandler(),
         ],
     )
@@ -229,7 +229,7 @@ def combine_configs(config_dict):
     )
 
 
-def remove_nontype_keys(dict, allowed_type=type("str")):
+def remove_nontype_keys(dict, allowed_type=str):
     """
     Remove keys from dictionary that have another type
     than the once allowed.

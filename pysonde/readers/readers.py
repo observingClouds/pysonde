@@ -3,7 +3,6 @@
 import datetime as dt
 import logging
 import os
-import sys
 from functools import partial
 
 import numpy as np
@@ -13,11 +12,18 @@ import pint_xarray  # noqa: F401
 import xarray as xr
 from metpy.units import units
 
-sys.path.append(os.path.dirname(__file__))
-import reader_helpers as rh  # noqa: E402
+from .. import sounding as snd
+from . import reader_helpers as rh
 
-sys.path.append(os.path.dirname(os.path.dirname(__file__)))
-import sounding as snd  # noqa: E402
+
+def _create_level0_unitregistry():
+    ureg = pint.UnitRegistry()
+    ureg.define("fraction = [] = frac")
+    ureg.define("percent = 1e-2 frac = pct")
+    return ureg
+
+
+LEVEL0_UNITREGISTRY = _create_level0_unitregistry()
 
 
 class Level0:
@@ -32,10 +38,7 @@ class Level0:
         self.unitregistry = self._create_unitregistry()
 
     def _create_unitregistry(self):
-        ureg = pint.UnitRegistry()
-        ureg.define("fraction = [] = frac")
-        ureg.define("percent = 1e-2 frac = pct")
-        return ureg
+        return LEVEL0_UNITREGISTRY
 
     def read(self, mwx_file):
         raise NotImplementedError("This method needs to be implemented in the subclass")
@@ -69,14 +72,12 @@ class MW41(Level0):
                 decompressed_files, "Radiosondes.xml", True
             )
             if np.any([not a1, not a2, not a3]):
-                logging.warning(
-                    "No sounding data found in {}. Skipped".format(mwx_file)
-                )
+                logging.warning(f"No sounding data found in {mwx_file}. Skipped")
                 return
 
             # Read Soundings.xml to get base time
             itemlist = rh.read_xml(snd_filename)
-            for i, item in enumerate(itemlist):
+            for _i, item in enumerate(itemlist):
                 begin_time = item.attributes["BeginTime"].value
                 launch_time = item.attributes["LaunchTime"].value
                 station_altitude = item.attributes["Altitude"].value
@@ -118,6 +119,66 @@ class MW41(Level0):
         return sounding
 
 
+def _get_date_information_from_filename(cor_file, filename_fmt, pd_snd):
+    """
+    Extracts the launch date from a filename, adjusting for forecast hour shifts.
+
+    Parameters
+    ----------
+    cor_file : str
+        Filename (e.g., 'SA2024090618_1.cor').
+    filename_fmt : dict
+        Dictionary with filename formatting rules, e.g.,
+        {'file': '??%Y%m%d%H_?', 'datetime_fmt': '%Y%m%d%H'}.
+    pd_snd : pandas.DataFrame
+        Sounding profile with 'Time' in seconds since midnight.
+
+    Returns
+    -------
+    datetime.date
+        Corrected launch date.
+
+    Examples
+    --------
+    >>> _get_date_information_from_filename('SA2024090618_1.cor', filename_fmt, pd_snd)
+    datetime.date(2024, 9, 6)
+
+    >>> _get_date_information_from_filename('SA2024090700_1.cor', filename_fmt, pd_snd)
+    datetime.date(2024, 9, 6)
+
+    In the second example, although the file is labeled for 00 UTC on Sept 7,
+    the data shows that the launch occurred late on Sept 6 (e.g., 22:36 UTC),
+    so the corrected filename becomes:
+    'RS_ORCESTRA_INMG_L1_20240906T2236_ascent.nc' and 'RS_ORCESTRA_INMG_L1_20240906T2343_descent.nc'.
+    """
+
+    basename = os.path.basename(cor_file)
+
+    # Create dummy date string to locate datetime substring
+    dummy_date = dt.datetime(1999, 1, 1, 12, 0)
+    dummy_filename = dummy_date.strftime(filename_fmt["file"])
+    datetime_str = dummy_date.strftime(filename_fmt["datetime_fmt"])
+    start = dummy_filename.index(datetime_str)
+    end = start + len(datetime_str)
+
+    date_str = basename[start:end]
+    date_fmt = filename_fmt["datetime_fmt"]
+
+    try:
+        date_dt = dt.datetime.strptime(date_str, date_fmt).date()
+    except ValueError as e:
+        raise ValueError(f"Error parsing date from filename '{basename}': {e}") from e
+
+    # Adjust for midnight forecast hour shift
+    first_time_hour = np.round(pd_snd.Time.iloc[0] / 3600)  # Convert seconds to hours
+    extracted_hour = int(date_str[-2:])  # Extract the hour from the string
+
+    if first_time_hour > 12 and extracted_hour == 0:
+        date_dt = date_dt - dt.timedelta(days=1)  # Adjust if needed
+
+    return date_dt
+
+
 class METEOMODEM(Level0):
     """
     Reader for level 0 data from Meteomodem sondes
@@ -127,10 +188,10 @@ class METEOMODEM(Level0):
         super().__init__(cfg)
         try:
             self.filename_fmt = cfg.level0.filename_fmt
-        except AttributeError:
+        except AttributeError as e:
             raise AttributeError(
                 "Filename format not defined in config file; Make sure this a Level0 Meteomodem config file."
-            )
+            ) from e
 
     def check_TU_sensor(self, snd):
         """
@@ -148,67 +209,6 @@ class METEOMODEM(Level0):
 
     def read(self, cor_file, bufr_file=None, round_like_bufr=False):
         pd_snd = pd.read_csv(cor_file, delimiter="\t")
-
-        def _get_date_information_from_filename(cor_file, filename_fmt, pd_snd):
-            """
-            Extracts the launch date from a filename, adjusting for forecast hour shifts.
-
-            Parameters
-            ----------
-            cor_file : str
-                Filename (e.g., 'SA2024090618_1.cor').
-            filename_fmt : dict
-                Dictionary with filename formatting rules, e.g.,
-                {'file': '??%Y%m%d%H_?', 'datetime_fmt': '%Y%m%d%H'}.
-            pd_snd : pandas.DataFrame
-                Sounding profile with 'Time' in seconds since midnight.
-
-            Returns
-            -------
-            datetime.date
-                Corrected launch date.
-
-            Examples
-            --------
-            >>> _get_date_information_from_filename('SA2024090618_1.cor', filename_fmt, pd_snd)
-            datetime.date(2024, 9, 6)
-
-            >>> _get_date_information_from_filename('SA2024090700_1.cor', filename_fmt, pd_snd)
-            datetime.date(2024, 9, 6)
-
-            In the second example, although the file is labeled for 00 UTC on Sept 7,
-            the data shows that the launch occurred late on Sept 6 (e.g., 22:36 UTC),
-            so the corrected filename becomes:
-            'RS_ORCESTRA_INMG_L1_20240906T2236_ascent.nc' and 'RS_ORCESTRA_INMG_L1_20240906T2343_descent.nc'.
-            """
-
-            basename = os.path.basename(cor_file)
-
-            # Create dummy date string to locate datetime substring
-            dummy_date = dt.datetime(1999, 1, 1, 12, 0)
-            dummy_filename = dummy_date.strftime(filename_fmt["file"])
-            datetime_str = dummy_date.strftime(filename_fmt["datetime_fmt"])
-            start = dummy_filename.index(datetime_str)
-            end = start + len(datetime_str)
-
-            date_str = basename[start:end]
-            date_fmt = filename_fmt["datetime_fmt"]
-
-            try:
-                date_dt = dt.datetime.strptime(date_str, date_fmt).date()
-            except ValueError as e:
-                raise ValueError(f"Error parsing date from filename '{basename}': {e}")
-
-            # Adjust for midnight forecast hour shift
-            first_time_hour = np.round(
-                pd_snd.Time.iloc[0] / 3600
-            )  # Convert seconds to hours
-            extracted_hour = int(date_str[-2:])  # Extract the hour from the string
-
-            if first_time_hour > 12 and extracted_hour == 0:
-                date_dt = date_dt - dt.timedelta(days=1)  # Adjust if needed
-
-            return date_dt
 
         def _get_flighttime(seconds, date_dt):
             return dt.datetime.combine(
@@ -289,31 +289,22 @@ class pysondeL1:
         mapping_dict = {}
         for var_ext, var_dict in variables.items():
             try:
-                var_int = var_dict["internal_varname"]
+                mapping_dict[var_ext] = var_dict["internal_varname"]
             except KeyError:
-                logging.error("Internal varname is not defined for var {var_ext}.")
-            mapping_dict[var_ext] = var_int
+                logging.error(f"Internal varname is not defined for var {var_ext}.")
         return mapping_dict
 
     def read(self, L1_file):
         """Read level 1 file"""
-        ureg = units  # pint.UnitRegistry()
+        ureg = units  # metpy's registry, also used by metpy.calc in level2
         ureg.force_ndarray_like = True
-        # ureg.define("fraction = [] = frac")
-        # ureg.define("percent = 1e-2 frac = pct")
-        # ureg.define("1 = pct")
-        # ureg.define("degrees_east = degree")
-        # ureg.define("degrees_north = degree")
-        pint_xarray.unit_Registry = ureg
 
         ds = xr.open_dataset(L1_file)
 
         if ds.rh.attrs["units"] == "1":
             ds.rh.attrs["units"] = "dimensionless"
 
-        ds = ds.pint.quantify(
-            unit_registry=ureg
-        )  # Apply units to dataset (requires currently pip install git+https://github.com/xarray-contrib/pint-xarray@7518c844a034361c1f8921d74bc5f9a96fec1910 --ignore-requires-python
+        ds = ds.pint.quantify(unit_registry=ureg)
 
         rh.rename_variables(ds, self.variable_name_mapping_input)
 

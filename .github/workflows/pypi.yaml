@@ -4,48 +4,69 @@ on:
   pull_request:
   push:
     branches:
-      - main
+      - master
   release:
     types:
       - published
 
+permissions:
+  contents: read
+
 jobs:
-  packages:
+  build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0  # tags are needed for the scm based version
+        persist-credentials: false
 
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v7
       with:
         python-version: "3.x"
 
-    - name: Get tags
-      run: git fetch --depth=1 origin +refs/tags/*:refs/tags/*
-      shell: bash
-
     - name: Install build tools
-      run: |
-        python -m pip install --upgrade pip wheel setuptools setuptools_scm build twine
-      shell: bash
+      run: python -m pip install --upgrade pip build twine
 
-    - name: Build binary wheel
+    - name: Build sdist and wheel
       run: python -m build --sdist --wheel . --outdir dist
 
-    - name: CheckFiles
+    - name: Check distributions
       run: |
         ls dist
-      shell: bash
+        python -m twine check --strict dist/*
 
-    - name: Test wheels
+    - name: Import installed package outside of the repository
       run: |
-        cd dist && python -m pip install pysonde*.whl
-        python -m twine check *
-      shell: bash
+        python -m pip install dist/pysonde*.whl
+        cd "$RUNNER_TEMP"
+        python -c "import pysonde, pysonde.sounding, pysonde.readers.readers; print(pysonde.__version__)"
+        sounding_converter --help
+        sounding_visualize --help
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: dist
+        path: dist
+
+  publish:
+    # Uses PyPI trusted publishing (OIDC); no API token is required. The
+    # publisher needs to be configured once on PyPI for this repository,
+    # workflow file `pypi.yaml` and environment `pypi`.
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/pysonde
+    permissions:
+      id-token: write
+    steps:
+    - uses: actions/download-artifact@v8
+      with:
+        name: dist
+        path: dist
 
     - name: Publish a Python distribution to PyPI
-      if: success() && github.event_name == 'release'
       uses: pypa/gh-action-pypi-publish@release/v1
-      with:
-        user: __token__
-        password: ${{ secrets.PYPI_PASSWORD }}

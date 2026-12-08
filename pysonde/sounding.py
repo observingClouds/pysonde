@@ -5,16 +5,17 @@ import logging
 import os
 from pathlib import Path
 
-import _dataset_creator as dc
-import _helpers as h
 import numpy as np
 import pandas as pd
 import pint_pandas
 import pint_xarray
-import thermodynamics as td
 import xarray as xr
 from omegaconf import OmegaConf
 from omegaconf.errors import ConfigAttributeError
+
+from . import _dataset_creator as dc
+from . import _helpers as h
+from . import thermodynamics as td
 
 logging.debug(f"Pint_xarray version:{pint_xarray.__version__}")
 
@@ -26,13 +27,13 @@ class SondeTypeNotImplemented(Exception):
 class Sounding:
     """Sounding class with processing functions"""
 
-    def __init__(self, profile=None, meta_data={}, config=None, ureg=None):
+    def __init__(self, profile=None, meta_data=None, config=None, ureg=None):
         if profile is None:
             self.profile = None
         else:
             self.profile = profile.copy(deep=True)
         self.level0_reader = None
-        self.meta_data = meta_data
+        self.meta_data = {} if meta_data is None else meta_data
         self.config = config
         self.unitregistry = ureg
 
@@ -46,11 +47,10 @@ class Sounding:
 
         # Bugfix 17
         if method == "maxHeight":
-            for s, (sounding, func) in enumerate(
-                zip(
-                    (sounding_ascent.profile, sounding_descent.profile),
-                    (np.greater_equal, np.less_equal),
-                )
+            for sounding, func in zip(
+                (sounding_ascent.profile, sounding_descent.profile),
+                (np.greater_equal, np.less_equal),
+                strict=True,
             ):
                 if len(sounding) < 2:
                     continue
@@ -62,8 +62,8 @@ class Sounding:
                     total = len(sounding.height)
                     nb_diff = total - np.sum(func(np.gradient(sounding.height), 0))
                     logging.warning(
-                        "Of {} observations, {} observations have an inconsistent "
-                        "sounding direction".format(total, nb_diff)
+                        f"Of {total} observations, {nb_diff} observations have an inconsistent "
+                        "sounding direction"
                     )
                     # Find split time for ascending and descending sounding by maximum height
                     # instead of relying on Dropping variable
@@ -141,15 +141,15 @@ class Sounding:
         """Generate unique id of sounding"""
         lat = self.profile.latitude.values[0]
         if lat > 0:
-            lat = "{:04.1f}".format(lat)
+            lat = f"{lat:04.1f}"
         else:
-            lat = "{:05.1f}".format(lat)
+            lat = f"{lat:05.1f}"
 
         lon = self.profile.longitude.values[0]
         if lon > 0:
-            lon = "{:04.1f}".format(lon)
+            lon = f"{lon:04.1f}"
         else:
-            lon = "{:05.1f}".format(lon)
+            lon = f"{lon:05.1f}"
 
         loc = str(lat) + "N" + str(lon) + "E"
         self.meta_data["location_coord"] = loc
@@ -220,9 +220,9 @@ class Sounding:
                 "Values for dew point already exist in input file. To ensure consistency, they will be recalculated."
             )
             diff = np.mean(self.profile.dew_point - dewpoint)
-            assert (
-                np.abs(diff).magnitude < 50
-            ), "The difference seems to be large. Are the input units in the config correct?"
+            assert np.abs(diff).magnitude < 50, (
+                "The difference seems to be large. Are the input units in the config correct?"
+            )
             logging.info(
                 f"Mean difference between calculated and existing dew point: {diff:.2f}"
             )
@@ -267,7 +267,7 @@ class Sounding:
             }
         )
         meta_data_cfg = OmegaConf.create(
-            {"meta_level0": h.remove_nontype_keys(self.meta_data, type("str"))}
+            {"meta_level0": h.remove_nontype_keys(self.meta_data, str)}
         )
 
         merged_conf = OmegaConf.merge(
@@ -393,6 +393,11 @@ class Sounding:
             direction = "ascent"
         elif self.profile.ascent_flag.values[0] == 1:
             direction = "descent"
+        else:
+            raise ValueError(
+                f"Unknown ascent_flag {self.profile.ascent_flag.values[0]}; "
+                "expected 0 (ascent) or 1 (descent)"
+            )
         self.meta_data["sounding_direction"] = direction
 
     def set_launchtime(self):
@@ -423,7 +428,7 @@ class Sounding:
         directory = os.path.dirname(output)
         Path(directory).mkdir(parents=True, exist_ok=True)
 
-        platform_data = [platform_name] * self.dataset.dims["sounding"]
+        platform_data = [platform_name] * self.dataset.sizes["sounding"]
         self.dataset["platform"] = xr.DataArray(platform_data, dims=["sounding"])
         self.dataset["platform"].attrs["long_name"] = "Launching platform"
         self.dataset.encoding["unlimited_dims"] = ["sounding"]

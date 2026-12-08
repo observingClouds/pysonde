@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Plot radiosonde level 1 data
 
@@ -63,7 +62,7 @@ def get_args():
         "-v",
         "--verbose",
         metavar="DEBUG",
-        help="Set the level of verbosity [DEBUG, INFO," " WARNING, ERROR]",
+        help="Set the level of verbosity [DEBUG, INFO, WARNING, ERROR]",
         required=False,
         default="INFO",
     )
@@ -136,7 +135,7 @@ def calculate_max_distance(ds, sounding):
     distances = np.array(
         [
             geodesic((surface_lat, surface_lon), (lat, lon)).kilometers
-            for lat, lon in zip(latitudes, longitudes)
+            for lat, lon in zip(latitudes, longitudes, strict=True)
         ]
     )
 

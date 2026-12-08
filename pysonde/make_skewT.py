@@ -41,7 +41,7 @@ def get_args():
         "-v",
         "--verbose",
         metavar="DEBUG",
-        help="Set the level of verbosity [DEBUG, INFO," " WARNING, ERROR]",
+        help="Set the level of verbosity [DEBUG, INFO, WARNING, ERROR]",
         required=False,
         default="INFO",
     )
@@ -57,7 +57,7 @@ def setup_logging(verbose):
         level=logging.getLevelName(verbose),
         format="%(levelname)s - %(name)s - %(funcName)s - %(message)s",
         handlers=[
-            logging.FileHandler("{}.log".format(__file__)),
+            logging.FileHandler(f"{__file__}.log"),
             logging.StreamHandler(),
         ],
     )
@@ -208,14 +208,10 @@ def main():
     # Set title
     sounding_name = ds_sel.sounding.values
     sounding_name_str = str(sounding_name.astype("str"))
-    skew.ax.set_title(
-        "{sounding}_{direction}".format(sounding=sounding_name_str, direction=direction)
-    )
+    skew.ax.set_title(f"{sounding_name_str}_{direction}")
 
     if output is None:
-        filename_fmt = "{platform}_SoundingProfile_skew_{launch_time}_{res}.png".format(
-            platform=platform, res=resolution, launch_time=launch_time
-        )
+        filename_fmt = f"{platform}_SoundingProfile_skew_{launch_time}_{resolution}.png"
         # filename_fmt = launch_time.strftime(filename_fmt)
         output = filename_fmt
     else:
@@ -223,7 +219,7 @@ def main():
             platform=platform, direction=direction, resolution=resolution
         )
         # output = launch_time.strftime(output)
-    logging.info("Write output to {}".format(output))
+    logging.info(f"Write output to {output}")
     plt.savefig(output)
 
 

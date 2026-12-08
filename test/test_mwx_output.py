@@ -1,59 +1,31 @@
 """
-Test output of level 1 converter
+Test conversion of Vaisala MW41 (mwx) files to level 1 and level 2
 """
 
-import glob
-import os
 import warnings
+from pathlib import Path
 
 import numpy as np
 import xarray as xr
 
-# Convert example level0 file with current script to level1
-from pysonde.pysonde import main
-
-# from metpy.units import units
+from .conftest import REFERENCE_LEVEL1
 
 
-# pint_xarray.unit_Registry = units
-
-mwx_l1_output_file_fmt = "mwx_pytest_l1-output_tmp_{direction}.nc"
-mwx_l1_output_files = glob.glob(mwx_l1_output_file_fmt.format(direction="*"))
-mwx_l2_output_file_fmt = "mwx_pytest_l2-output_tmp_{direction}.nc"
-
-for file in mwx_l1_output_files:
-    os.remove(file)
+def test_mwx_conversion_to_level1(mwx_level1):
+    for direction in ["ascent", "descent"]:
+        assert Path(mwx_level1["output"].format(direction=direction)).is_file()
 
 
-def test_mwx_conversion_to_level1():
-    main(
-        args={
-            "inputfile": "examples/level0/BCO_20200126_224454.mwx",
-            "config": "config/main.yaml",
-            "output": mwx_l1_output_file_fmt,
-            "verbose": "INFO",
-        }
-    )
+def test_mwx_conversion_to_level2(mwx_level2):
+    ds = xr.open_dataset(mwx_level2["output"].format(direction="ascent"))
+    assert ds.sizes["sounding"] == 1
+    assert "alt" in ds.dims
 
 
-def test_mwx_conversion_to_level2():
-    main(
-        args={
-            "inputfile": mwx_l1_output_file_fmt.format(direction="ascent"),
-            "config": "config/main.yaml",
-            "output": mwx_l2_output_file_fmt,
-            "verbose": "INFO",
-            "method": "bin",
-        }
-    )
-
-
-def test_mwx_file_consistency():
+def test_mwx_file_consistency(mwx_level1):
     """Test whether the old file (created with eurec4a_snd) agrees well with the new file"""
-    ds_old = xr.open_dataset(
-        "examples/level1/EUREC4A_BCO_Vaisala-RS_L1-ascent_20200126T2244_v3.0.0.nc"
-    )
-    ds_new = xr.open_dataset(mwx_l1_output_file_fmt.format(direction="ascent"))
+    ds_old = xr.open_dataset(REFERENCE_LEVEL1)
+    ds_new = xr.open_dataset(mwx_level1["output"].format(direction="ascent"))
     assert "ta" in ds_old.data_vars.keys(), "ta is missing"
     for var in ds_old.data_vars.keys():
         max_diff = (
@@ -64,23 +36,24 @@ def test_mwx_file_consistency():
             .max()
             .pint.dequantify()
         )
-        assert (
-            max_diff <= 0.0001
-        ), f"difference between old and new dataset is too large for {var}"
+        assert max_diff <= 0.0001, (
+            f"difference between old and new dataset is too large for {var}"
+        )
 
 
-def test_mwx_sounding_id():
-    ds_old = xr.open_dataset(
-        "examples/level1/EUREC4A_BCO_Vaisala-RS_L1-ascent_20200126T2244_v3.0.0.nc"
-    )
-    ds_new = xr.open_dataset(mwx_l1_output_file_fmt.format(direction="ascent"))
+def test_mwx_sounding_id(mwx_level1):
+    ds_old = xr.open_dataset(REFERENCE_LEVEL1)
+    ds_new = xr.open_dataset(mwx_level1["output"].format(direction="ascent"))
     sounding_id_old_values = ds_old.sounding.values[0].split("__")
     sounding_id_new_values = ds_new.sounding.values[0].split("__")
 
-    for v, (ov, nv) in enumerate(zip(sounding_id_old_values, sounding_id_new_values)):
+    for v, (ov, nv) in enumerate(
+        zip(sounding_id_old_values, sounding_id_new_values, strict=False)
+    ):
         if v == 0 and not (ov == nv):
-            warnings.warn(f"Platforms have changes from {ov} to {nv}")
+            warnings.warn(f"Platforms have changes from {ov} to {nv}", stacklevel=2)
         else:
-            assert ov == nv, print(
-                f"Parts of sounding IDs do not match (old: {ds_old.sounding}; new: {ds_new.sounding})"
+            assert ov == nv, (
+                f"Parts of sounding IDs do not match "
+                f"(old: {ds_old.sounding}; new: {ds_new.sounding})"
             )
