@@ -3,7 +3,7 @@ CHANGELOG
 =========
 
 
-unreleased
+0.0.8 (2026-12-08)
 ------------------
 
 * Improved version of export function which sanitizes the platform name and ensures more robust output. (:pr:`44`) `Marius Winkler`_.
