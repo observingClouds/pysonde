@@ -8,7 +8,7 @@ unreleased
 
 * Improved version of export function which sanitizes the platform name and ensures more robust output. (:pr:`44`) `Marius Winkler`_.
 * Corrected date information function which extracts info from filename for cor-files. (:pr:`45`) `Marius Winkler`_.
-* Added Wagner&Pruss option for the calculation of the saturation vapour pressure. (:pr:`43`) `Marius Winkler`_.
+* Added Wagner&Pruss option for the calculation of the saturation vapour pressure. (:pr:`43`) `Marius Winkler`_, `Hauke Schulz`_.
 * Added dynamic placeholder replacement in global attributes. (:pr:`46`) `Marius Winkler`_.
 * Added function to get sonde serial number (:pr:`47`) `Marius Winkler`_.
 * Fix ``import pysonde`` failing outside of a git checkout by reading the version from the package metadata (falling back to ``git describe`` when running from a source checkout that is not installed); use relative imports instead of ``sys.path`` manipulation; do not ship the ``test`` folder in the wheel; correct the license metadata to GPL-3.0 (:pr:`48`) `Hauke Schulz`_.
