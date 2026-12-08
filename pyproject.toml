@@ -6,10 +6,9 @@ authors = [
     {name = "Hauke Schulz", email = "43613877+observingClouds@users.noreply.github.com"},
 ]
 dependencies = [
-    "cartopy",
-    "coverage",
     "bottleneck",
-    "dask",
+    "cartopy",
+    "matplotlib",
     "metpy",
     "netCDF4",
     "numpy",
@@ -18,13 +17,11 @@ dependencies = [
     "Pint",
     "Pint-Pandas",
     "pint-xarray",
-    "PyYAML",
-    "regex",
+    "pyproj",
     "tqdm",
     "xarray",
-    "geopy",
 ]
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 readme = "README.md"
 license = {text = "GPL-3.0-only"}
 classifiers = [
@@ -32,28 +29,33 @@ classifiers = [
     "Environment :: Console",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
-    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Atmospheric Science",
 ]
 
 [project.urls]
 Homepage = "https://github.com/observingClouds/pysonde"
 
 [project.optional-dependencies]
-dev = [
-    "black",
-    "flake8",
-    "isort",
-    "mock",
-    "mypy",
-    "pre-commit",
-    "pylint",
+# additional dependencies of the scripts in the scripts/ folder
+scripts = [
+    "geopy",
+]
+
+[dependency-groups]
+test = [
     "pytest",
     "pytest-cov",
-    "pytest-lazy-fixture",
-    "yapf",
+]
+dev = [
+    {include-group = "test"},
+    "mypy",
+    "pre-commit",
 ]
 
 [project.scripts]

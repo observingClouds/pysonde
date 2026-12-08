@@ -19,7 +19,8 @@ jobs:
 
       - name: Install dependencies with pip
         run: |
-          python -m pip install -e .[dev]
+          python -m pip install --upgrade pip
+          python -m pip install --group dev -e .
 
       - uses: pre-commit/action@v3.0.1
   test_converter:
@@ -34,7 +35,8 @@ jobs:
 
       - name: Install dependencies with pip
         run: |
-          python -m pip install -e .[dev]
+          python -m pip install --upgrade pip
+          python -m pip install --group dev -e .
 
       - name: Run conversion tests
         run: |
@@ -51,7 +53,8 @@ jobs:
           python-version: 3.11
       - name: Install dependencies with pip
         run: |
-          python -m pip install -e .[dev]
+          python -m pip install --upgrade pip
+          python -m pip install --group dev -e .[scripts]
       - name: Create plots
         run: |
           python scripts/plot_radiosonde_data.py -i examples/level1/EUREC4A_BCO_Vaisala-RS_L1-ascent_20200126T2244_v3.0.0.nc -o artifacts
