@@ -3,6 +3,11 @@ CHANGELOG
 =========
 
 
+Unreleased
+----------
+
+* Added Wagner&Pruss option for the calculation of the saturation vapour pressure. (:pr:`57`) `Marius Winkler`_, `Hauke Schulz`_.
+
 0.0.8 (2026-12-08)
 ------------------
 

@@ -20,6 +20,7 @@ dependencies = [
     "pyproj",
     "tqdm",
     "xarray",
+    "moist_thermodynamics",
 ]
 requires-python = ">=3.11"
 readme = "README.md"

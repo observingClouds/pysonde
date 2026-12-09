@@ -7,6 +7,7 @@ import metpy.calc as mpcalc
 import numpy as np
 import pint_pandas as pp
 import xarray as xr
+from moist_thermodynamics import saturation_vapor_pressures as mtsvp
 
 # ureg = pint.UnitRegistry()
 # ureg.define("fraction = [] = frac")
@@ -58,6 +59,8 @@ def calc_saturation_pressure(temperature, method="hardy1998"):
                 Dewpoint Temperature, and Enhancement Factors in the Range –100 to +100 C,
                 Bob Hardy, Proceedings of the Third International Symposium on Humidity and Moisture,
                 1998 (same as used in Aspen software after May 2018)
+            'wagner_pruss' : IAPWS-95 formulation, Wagner and Pruss (2002),
+                as implemented in the moist_thermodynamics package
 
     Return
     ------
@@ -101,22 +104,25 @@ def calc_saturation_pressure(temperature, method="hardy1998"):
                 7
             ] * np.log(temp)
             e_sw[t] = np.exp(ln_e_sw)
-        if isinstance(temperature, pp.pint_array.PintArray):
-            pp.PintType.ureg = ureg
-            e_sw = pp.PintArray(e_sw, dtype="Pa")
-        elif isinstance(temperature, xr.core.dataarray.DataArray) and hasattr(
-            temperature.data, "_units"
-        ):
-            e_sw = xr.DataArray(
-                e_sw, dims=temperature.dims, coords=temperature.coords
-            ) * metpy.units.units("Pa")
-        return e_sw
+    elif method == "wagner_pruss":
+        e_sw = mtsvp.liq_wagner_pruss(np.asarray(temperature_K))
+    if isinstance(temperature, pp.pint_array.PintArray):
+        pp.PintType.ureg = ureg
+        e_sw = pp.PintArray(e_sw, dtype="Pa")
+    elif isinstance(temperature, xr.core.dataarray.DataArray) and hasattr(
+        temperature.data, "_units"
+    ):
+        e_sw = xr.DataArray(
+            e_sw, dims=temperature.dims, coords=temperature.coords
+        ) * metpy.units.units("Pa")
+    return e_sw
 
 
 def calc_wv_mixing_ratio(sounding, vapor_pressure):
     """
     Calculate water vapor mixing ratio
     """
+    epsilon = metpy.constants.molecular_weight_ratio.m_as("")
     if isinstance(vapor_pressure, pp.pint_array.PintArray):
         ureg = vapor_pressure.units._REGISTRY
         vapor_pressure_Pa = vapor_pressure.quantity.to("Pa").magnitude
@@ -127,7 +133,7 @@ def calc_wv_mixing_ratio(sounding, vapor_pressure):
     else:
         total_pressure = sounding.pressure.values
     wv_mix_ratio = 1000.0 * (
-        (0.622 * vapor_pressure_Pa) / (100.0 * total_pressure - vapor_pressure_Pa)
+        (epsilon * vapor_pressure_Pa) / (100.0 * total_pressure - vapor_pressure_Pa)
     )
     if isinstance(vapor_pressure, pp.pint_array.PintArray):
         return wv_mix_ratio * ureg("g") / ureg("kg")
